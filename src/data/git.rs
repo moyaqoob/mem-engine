@@ -34,3 +34,6 @@ pub fn log() {
     let log = String::from_utf8_lossy(&output.stdout);
     println!("log:\n{}", log.trim());
 }
+
+
+
