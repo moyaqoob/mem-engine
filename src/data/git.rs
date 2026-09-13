@@ -1,38 +1,41 @@
 use std::process::Command;
-
-pub fn current() {
+use sqlx;
+pub fn current()->String {
     let output = Command::new("git")
         .args(["branch", "--show-current"])
         .output()
         .expect("failed to run git");
 
-    let branch = String::from_utf8_lossy(&output.stdout);
-    println!("branch: {}", branch.trim());
+    let branch = String::from_utf8_lossy(&output.stdout).to_string();
+
+    branch
 }
 
-pub fn status() {
+pub fn status()->String {
     let output = Command::new("git")
         .args(["status", "--porcelain"])
         .output()
         .expect("failed to run git");
 
-    let status = String::from_utf8_lossy(&output.stdout);
-    let status = status.trim();
+    let status = String::from_utf8_lossy(&output.stdout).to_string();
+    let status = status.trim().to_string();
     if status.is_empty() {
         println!("status: clean");
     } else {
         println!("status:\n{status}");
     }
+    status
 }
 
-pub fn log() {
+pub fn log()->String {
     let output = Command::new("git")
         .args(["log", "-10", "--format=%H|%ci|%s"])
         .output()
         .expect("failed to run git");
 
-    let log = String::from_utf8_lossy(&output.stdout);
+    let log = String::from_utf8_lossy(&output.stdout).to_string();
     println!("log:\n{}", log.trim());
+    log
 }
 
 
