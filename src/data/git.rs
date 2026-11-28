@@ -1,5 +1,5 @@
 use std::process::Command;
-use sqlx;
+
 pub fn current()->String {
     let output = Command::new("git")
         .args(["branch", "--show-current"])

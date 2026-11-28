@@ -1,18 +1,25 @@
-use sqlx::postgres::PgPoolOptions;
-use sqlx::PgPool;
+use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
+use sqlx::SqlitePool;
+use std::path::Path;
 
-/// Connect to Postgres and create tables from schema.sql if they don't exist.
-pub async fn connect(database_url: &str) -> Result<PgPool, sqlx::Error> {
-    let pool = PgPoolOptions::new()
+/// Open (or create) a SQLite database at `path` and apply schema.sql.
+pub async fn connect(path: &Path) -> Result<SqlitePool, sqlx::Error> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(sqlx::Error::Io)?;
+    }
+
+    let options = SqliteConnectOptions::new()
+        .filename(path)
+        .create_if_missing(true);
+
+    let pool = SqlitePoolOptions::new()
         .max_connections(5)
-        .connect(database_url)
+        .connect_with(options)
         .await?;
 
-    // include_str! embeds schema.sql into the binary at compile time
     sqlx::raw_sql(include_str!("schema.sql"))
         .execute(&pool)
         .await?;
 
-    println!("database: schema ready");
     Ok(pool)
 }
