@@ -1,4 +1,4 @@
-use mem_engine::data::collect::{parse_git_log, parse_shell_history, parse_transcript};
+use mem_engine::data::collect::{parse_git_files, parse_git_log, parse_shell_history, parse_transcript};
 
 #[test]
 fn git_log_parses_two_lines() {
@@ -12,6 +12,16 @@ fn git_log_parses_two_lines() {
 #[test]
 fn git_log_skips_blank() {
     assert_eq!(parse_git_log("\n  \nnot a log line\n").len(), 0);
+}
+
+#[test]
+fn git_files_parses_paths() {
+    let raw = "---1700000000---\nsrc/main.rs\nsrc/lib.rs\n---1700001000---\nREADME.md\n";
+    let evs = parse_git_files(raw);
+    assert_eq!(evs.len(), 3);
+    assert_eq!(evs[0].source, "git:file");
+    assert_eq!(evs[0].body, "src/main.rs");
+    assert_eq!(evs[0].ts, 1700000000);
 }
 
 #[test]

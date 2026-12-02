@@ -33,9 +33,16 @@ pub fn log()->String {
         .output()
         .expect("failed to run git");
 
-    let log = String::from_utf8_lossy(&output.stdout).to_string();
-    println!("log:\n{}", log.trim());
-    log
+    String::from_utf8_lossy(&output.stdout).to_string()
+}
+
+/// Commit unix times + file paths (for the files lens).
+pub fn files_log() -> String {
+    let output = Command::new("git")
+        .args(["log", "-20", "--name-only", "--pretty=format:---%ct---"])
+        .output()
+        .expect("failed to run git");
+    String::from_utf8_lossy(&output.stdout).to_string()
 }
 
 

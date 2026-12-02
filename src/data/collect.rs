@@ -18,6 +18,24 @@ pub fn parse_git_log(raw: &str) -> Vec<NewEvent> {
         .collect()
 }
 
+/// `git log --name-only --pretty=format:---%ct---` → one event per path.
+pub fn parse_git_files(raw: &str) -> Vec<NewEvent> {
+    let mut ts = 0_i64;
+    let mut out = Vec::new();
+    for line in raw.lines() {
+        let line = line.trim();
+        if let Some(inner) = line.strip_prefix("---").and_then(|s| s.strip_suffix("---")) {
+            ts = inner.parse().unwrap_or(0);
+            continue;
+        }
+        if line.is_empty() {
+            continue;
+        }
+        out.push(NewEvent { source: "git:file".into(), ts, body: line.into() });
+    }
+    out
+}
+
 pub fn parse_shell_history(raw: &str) -> Vec<NewEvent> {
     raw.lines()
         .map(str::trim)

@@ -50,7 +50,7 @@
 - Produces: `pub async fn connect(path: &Path) -> Result<SqlitePool, sqlx::Error>`
 - Produces: schema creates `events`, `facts`, `fact_events` on SQLite
 
-- [ ] **Step 1: Write failing test** that opens a temp sqlite file and creates schema
+- [x] **Step 1: Write failing test** that opens a temp sqlite file and creates schema
 
 ```rust
 #[tokio::test]
@@ -64,11 +64,11 @@ async fn connect_creates_events_table() {
 }
 ```
 
-- [ ] **Step 2: Add `tempfile` dev-dependency; run test — expect fail (Postgres connect or missing sqlite)**
+- [x] **Step 2: Add `tempfile` dev-dependency; run test — expect fail (Postgres connect or missing sqlite)**
 
 Run: `cargo test --test db_sqlite -- connect_creates_events_table`
 
-- [ ] **Step 3: Implement SQLite `connect` + schema**
+- [x] **Step 3: Implement SQLite `connect` + schema**
 
 `database.rs` should:
 1. `std::fs::create_dir_all` on parent of `path`
@@ -79,9 +79,9 @@ Adapt `schema.sql` for SQLite: `INTEGER PRIMARY KEY AUTOINCREMENT` instead of `B
 
 Replace Postgres `md5(...)` insert with app-side hash (e.g. `format!(...)` + `std::collections` or simple hex of default hasher) bound as `hash` text so inserts stay portable.
 
-- [ ] **Step 4: Run test — PASS**
+- [x] **Step 4: Run test — PASS**
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit** (`4f8076c`)
 
 ```bash
 git add Cargo.toml src/db/database.rs src/db/schema.sql src/db/store.rs tests/db_sqlite.rs
@@ -103,7 +103,7 @@ git commit -m "feat(db): per-project SQLite bootstrap for mem-engine"
 - Produces: `pub fn resolve(window: &Window, now: DateTime<Local>, earliest_ts: Option<i64>) -> (i64, i64)`
   - half-open or closed range documented: `[start, end)` in unix seconds local calendar
 
-- [ ] **Step 1: Failing tests**
+- [x] **Step 1: Failing tests**
 
 ```rust
 #[test]
@@ -118,13 +118,13 @@ fn today_range_is_local_midnight_to_now() {
 }
 ```
 
-- [ ] **Step 2: Run — FAIL**
+- [x] **Step 2: Run — FAIL**
 
-- [ ] **Step 3: Implement `timewin.rs` with chrono Local**
+- [x] **Step 3: Implement `timewin.rs` with chrono Local**
 
-- [ ] **Step 4: PASS**
+- [x] **Step 4: PASS**
 
-- [ ] **Step 5: Commit** `feat: parse and resolve lens time windows`
+- [x] **Step 5: Commit** `7d00348` `feat: parse and resolve lens time windows`
 
 ---
 

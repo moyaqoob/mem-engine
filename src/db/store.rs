@@ -2,12 +2,14 @@ use sqlx::{SqlitePool, Row};
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
+#[derive(Debug, Clone)]
 pub struct NewEvent {
     pub source: String,
     pub ts: i64,
     pub body: String,
 }
 
+#[derive(Debug, Clone)]
 pub struct Event {
     pub id: i64,
     pub source: String,
@@ -124,6 +126,32 @@ pub async fn events_for(pool: &SqlitePool, project: &str, limit: i64) -> Result<
         .iter()
         .map(|r| Event { id: r.get("id"), source: r.get("source"), ts: r.get("ts"), body: r.get("body") })
         .collect())
+}
+
+/// Events in half-open range `[start_ts, end_ts)`.
+pub async fn events_between(
+    pool: &SqlitePool, project: &str, start_ts: i64, end_ts: i64,
+) -> Result<Vec<Event>, sqlx::Error> {
+    let rows = sqlx::query(
+        "SELECT id, source, ts, body FROM events
+         WHERE project = ? AND ts >= ? AND ts < ? ORDER BY ts, id",
+    )
+    .bind(project)
+    .bind(start_ts)
+    .bind(end_ts)
+    .fetch_all(pool)
+    .await?;
+    Ok(rows
+        .iter()
+        .map(|r| Event { id: r.get("id"), source: r.get("source"), ts: r.get("ts"), body: r.get("body") })
+        .collect())
+}
+
+pub async fn earliest_ts(pool: &SqlitePool, project: &str) -> Result<Option<i64>, sqlx::Error> {
+    sqlx::query_scalar("SELECT MIN(ts) FROM events WHERE project = ? AND ts > 0")
+        .bind(project)
+        .fetch_one(pool)
+        .await
 }
 
 /// Unrefined events of any source (for rules-only refine).

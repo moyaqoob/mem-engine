@@ -1,11 +1,14 @@
 use crate::data::{collect, git};
 use crate::db::store;
 use crate::refine::rules;
+use crate::timewin;
+use crate::view::{self, Lens};
 use sqlx::SqlitePool;
 
 /// Collect from sources → store raw events → extract facts with rules (no LLM).
 pub async fn sync(pool: &SqlitePool, project: &str) {
     let mut evs = collect::parse_git_log(&git::log());
+    evs.extend(collect::parse_git_files(&git::files_log()));
     if let Some(p) = collect::shell_history_path() {
         if let Ok(raw) = std::fs::read_to_string(p) {
             evs.extend(collect::parse_shell_history(&raw));
@@ -23,34 +26,31 @@ pub async fn sync(pool: &SqlitePool, project: &str) {
     }
 }
 
-/// Print raw collected events (before / beside facts).
-pub async fn events(pool: &SqlitePool, project: &str) {
-    let evs = store::events_for(pool, project, 50).await.unwrap_or_default();
-    if evs.is_empty() {
-        return println!("no events yet; run `sync`");
-    }
-    for e in evs {
-        println!("[{}] {} | {}", e.id, e.source, e.body);
-    }
-}
-
-/// Print rule-extracted facts ("where was I?").
-pub async fn resume(pool: &SqlitePool, project: &str) {
-    let facts = store::facts_for(pool, project).await.unwrap_or_default();
-    if facts.is_empty() {
-        return println!("nothing remembered yet; run `sync`");
-    }
-    let mut kind = "";
-    for (i, (_, k, text)) in facts.iter().enumerate() {
-        if k != kind {
-            println!("\n{k}:");
-            kind = k;
+pub async fn show_lens(pool: &SqlitePool, project: &str, lens: Lens, window_args: &[&str]) {
+    let (window, consumed) = match timewin::parse_window(window_args) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("{e}");
+            return;
         }
-        println!("  {}. {text}", i + 1);
+    };
+    if !window_args.is_empty() && consumed == 0 {
+        eprintln!(
+            "unknown window '{}' (today|yesterday|since|on YYYY-MM-DD)",
+            window_args[0]
+        );
+        return;
+    }
+    if consumed < window_args.len() {
+        eprintln!("unexpected arguments after window");
+        return;
+    }
+    if let Err(e) = view::show(pool, project, lens, window).await {
+        eprintln!("{e}");
     }
 }
 
-/// Map the user's "n" (1-based, as printed by resume) to a fact id.
+/// Map the user's "n" (1-based) to a fact id.
 pub fn pick(n: &str, facts: &[(i64, String, String)]) -> Result<i64, String> {
     let i: usize = n.trim().parse().map_err(|_| format!("'{n}' is not a number"))?;
     facts
@@ -68,6 +68,12 @@ pub async fn why(pool: &SqlitePool, project: &str, n: &str) -> Result<String, St
         .map(|e| format!("[{}] {}: {}", e.id, e.source, e.body))
         .collect::<Vec<_>>()
         .join("\n"))
+}
+
+pub fn usage() {
+    eprintln!(
+        "usage: mem-engine init | sync | session|files|commits|commands [today|yesterday|since|on YYYY-MM-DD] | why <n>"
+    );
 }
 
 #[cfg(test)]

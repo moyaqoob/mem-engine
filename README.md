@@ -1,4 +1,29 @@
-A personal memory engine that reads the browser, terminal,git and files to read the codebases.
+# mem-engine
 
+A local memory layer for a git project: collect what you did, store it in the repo, and **read** it again — session, files, commits, commands — without leaning on AI by default.
 
-a memory engine for git files where a person can see through  what kind of things he is capable of. And apart form that. i also need to know what kind of files he has pushed. and the 
+## Quick start
+
+```bash
+cargo install --path .
+cd your-project
+mem-engine init
+mem-engine sync
+mem-engine session today
+```
+
+## Commands
+
+```text
+mem-engine init
+mem-engine sync
+mem-engine session|files|commits|commands [today|yesterday|since|on YYYY-MM-DD]
+mem-engine why <n>
+```
+
+- **init** — creates `.mem-engine/`, adds it to `.gitignore`, installs a `pre-push` hook that runs `sync` (warns on failure, never blocks push)
+- **sync** — collects git / shell / transcripts / PRs into `.mem-engine/db.sqlite`, then rule-based facts
+- **lenses** — readable views of your work for a time window
+- **why** — events behind a stored fact
+
+Optional AI narration (`--narrate`) is intentionally not in the default path.
