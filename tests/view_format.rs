@@ -11,6 +11,7 @@ fn session_groups_commits_and_files() {
         ev(1, "git:commit", "abc|2026-11-21 10:00:00 +0530|fix bug"),
         ev(2, "git:file", "src/main.rs"),
         ev(3, "shell:cmd", "cargo test"),
+        ev(4, "shell:cmd", "ls -la"), // noisy; hidden from session
     ];
     let s = format_session(&evs, "today");
     assert!(s.contains("session · today"));
@@ -19,6 +20,20 @@ fn session_groups_commits_and_files() {
     assert!(s.contains("Files"));
     assert!(s.contains("src/main.rs"));
     assert!(s.contains("Commands"));
+    assert!(s.contains("cargo test"));
+    assert!(!s.contains("ls -la"));
+}
+
+#[test]
+fn session_caps_long_lists() {
+    let mut evs = Vec::new();
+    for i in 0..30 {
+        evs.push(ev(i, "git:commit", &format!("h|2026-11-21 10:00:00 +0530|commit-{i}")));
+    }
+    let s = format_session(&evs, "since start");
+    assert!(s.contains("… and 18 more"));
+    assert!(s.contains("commit-29"));
+    assert!(!s.contains("commit-0"));
 }
 
 #[test]

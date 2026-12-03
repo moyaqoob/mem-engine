@@ -31,8 +31,9 @@ pub async fn show(pool: &SqlitePool, project: &str, lens: Lens, window: Window) 
         .await
         .map_err(|e| e.to_string())?;
 
-    // Shell history has ts=0; still show commands/session for "since".
-    if matches!(window, Window::Since) || matches!(lens, Lens::Commands) {
+    // Shell history has ts=0 (no real time). Only pull it into the commands lens,
+    // never into session — otherwise "since" dumps the whole history file.
+    if matches!(lens, Lens::Commands) {
         let extra = store::events_between(pool, project, 0, 1).await.map_err(|e| e.to_string())?;
         for e in extra {
             if e.source == "shell:cmd" && !evs.iter().any(|x| x.id == e.id) {
