@@ -18,7 +18,8 @@ fn session_groups_commits_and_files() {
     assert!(s.contains("Commits"));
     assert!(s.contains("fix bug"));
     assert!(s.contains("Files"));
-    assert!(s.contains("src/main.rs"));
+    assert!(s.contains("src/\n"));
+    assert!(s.contains("· main.rs"));
     assert!(s.contains("Commands"));
     assert!(s.contains("cargo test"));
     assert!(!s.contains("ls -la"));
@@ -49,4 +50,20 @@ fn files_dedupes_paths() {
     let s = format_files(&evs, "today");
     assert_eq!(s.matches("a.rs").count(), 1);
     assert!(s.contains("b.rs"));
+    assert!(s.contains("files · today · 2 changed"));
+}
+
+#[test]
+fn files_groups_by_folder() {
+    let evs = [
+        ev(1, "git:file", "src/cli.rs"),
+        ev(2, "git:file", "src/view/format.rs"),
+        ev(3, "git:file", "README.md"),
+    ];
+    let s = format_files(&evs, "today");
+    assert!(s.contains("files · today · 3 changed"));
+    assert!(s.contains("  src/\n    · cli.rs\n"));
+    assert!(s.contains("  ./\n    · README.md\n"));
+    assert!(s.contains("  src/view/\n    · format.rs\n"));
+    assert!(!s.contains("src/cli.rs"));
 }

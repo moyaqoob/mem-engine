@@ -81,7 +81,7 @@ pub async fn show(pool: &SqlitePool, project: &str, lens: Lens, window: Window) 
 }
 
 fn empty(label: &str) {
-    println!("nothing recorded for {label} — try: mem-engine sync");
+    println!("nothing recorded {label} — try: mem-engine sync");
 }
 
 /// Exposed for formatter tests.

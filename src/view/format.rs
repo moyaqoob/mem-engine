@@ -1,4 +1,5 @@
 use crate::db::store::Event;
+use std::collections::BTreeMap;
 
 const MAX_COMMITS: usize = 12;
 const MAX_FILES: usize = 20;
@@ -34,7 +35,7 @@ pub fn format_session(evs: &[Event], label: &str) -> String {
     let mut out = format!("session · {label}\n");
     capped_section(&mut out, "Commits", &commits, MAX_COMMITS, |e| commit_subject(&e.body));
     let files_u = unique_by_body(&files);
-    capped_section(&mut out, "Files", &files_u, MAX_FILES, |e| e.body.clone());
+    files_section(&mut out, &files_u);
     capped_section(&mut out, "Commands", &commands, MAX_COMMANDS, |e| e.body.clone());
     capped_section(&mut out, "Activity", &activity, MAX_ACTIVITY, |e| e.body.clone());
     out
@@ -58,15 +59,11 @@ pub fn format_commits(evs: &[Event], label: &str) -> String {
 pub fn format_files(evs: &[Event], label: &str) -> String {
     let files: Vec<_> = evs.iter().filter(|e| e.source == "git:file").collect();
     let files = unique_by_body(&files);
-    let mut out = format!("files · {label}\n");
+    let mut out = format!("files · {label} · {} changed\n", files.len());
     if files.is_empty() {
-        out.push_str("  (none)\n");
+        out.push_str("\n  (none)\n");
     } else {
-        let show = take_last(&files, MAX_FILES);
-        for e in &show {
-            out.push_str(&format!("  · {}\n", e.body));
-        }
-        more(&mut out, files.len(), show.len());
+        files_body(&mut out, &files);
     }
     out
 }
@@ -120,6 +117,40 @@ fn take_last<'a>(items: &[&'a Event], max: usize) -> Vec<&'a Event> {
 fn more(out: &mut String, total: usize, shown: usize) {
     if total > shown {
         out.push_str(&format!("  … and {} more\n", total - shown));
+    }
+}
+
+fn files_section(out: &mut String, files: &[&Event]) {
+    if files.is_empty() {
+        return;
+    }
+    out.push_str("\nFiles\n");
+    files_body(out, files);
+}
+
+/// Shared by the session and files views: capped, grouped by folder.
+fn files_body(out: &mut String, files: &[&Event]) {
+    let show = take_last(files, MAX_FILES);
+    let paths: Vec<&str> = show.iter().map(|e| e.body.as_str()).collect();
+    grouped(out, &paths);
+    more(out, files.len(), show.len());
+}
+
+/// Print paths under their folder, so a long list reads as a tree.
+fn grouped(out: &mut String, paths: &[&str]) {
+    let mut dirs: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for &path in paths {
+        let (dir, name) = match path.rfind('/') {
+            Some(i) => (&path[..=i], &path[i + 1..]),
+            None => ("./", path),
+        };
+        dirs.entry(dir).or_default().push(name);
+    }
+    for (dir, names) in dirs {
+        out.push_str(&format!("  {dir}\n"));
+        for name in names {
+            out.push_str(&format!("    · {name}\n"));
+        }
     }
 }
 
