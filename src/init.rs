@@ -5,7 +5,7 @@ const GITIGNORE_LINE: &str = ".mem-engine/";
 const PRE_PUSH: &str = r#"#!/bin/sh
 # mem-engine: refresh local memory; never block push
 if command -v mem-engine >/dev/null 2>&1; then
-  mem-engine sync || echo "mem-engine: sync failed (push continues)" >&2
+  MEM_ENGINE_NO_UI=1 mem-engine sync || echo "mem-engine: sync failed (push continues)" >&2
 fi
 exit 0
 "#;

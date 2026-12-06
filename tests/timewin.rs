@@ -8,6 +8,16 @@ fn parses_on_date() {
 }
 
 #[test]
+fn parses_day_first_dates() {
+    let full = parse_one("on", Some("27/11/2026")).unwrap();
+    let short = parse_one("on", Some("27/11/26")).unwrap();
+    let unpadded = parse_one("on", Some("6/12/2026")).unwrap();
+    assert!(matches!(full, Window::On { y: 2026, m: 11, d: 27 }));
+    assert!(matches!(short, Window::On { y: 2026, m: 11, d: 27 }));
+    assert!(matches!(unpadded, Window::On { y: 2026, m: 12, d: 6 }));
+}
+
+#[test]
 fn parse_window_consumes_on_date() {
     let args = ["on", "2026-11-27", "extra"];
     let (w, n) = parse_window(&args).unwrap();

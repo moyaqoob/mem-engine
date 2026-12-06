@@ -17,6 +17,7 @@ async fn main() {
     let project = project_key(&root);
 
     match args.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
+        [] | ["help"] | ["-h"] | ["--help"] => cli::help(),
         ["init"] => match init::init_project(&root) {
             Ok(()) => println!("initialized .mem-engine/ (gitignore + pre-push)"),
             Err(e) => eprintln!("init failed: {e}"),
@@ -42,9 +43,12 @@ async fn main() {
                 }
                 [lens, window @ ..] => match view::parse_lens(lens) {
                     Some(l) => cli::show_lens(&pool, &project, l, window).await,
-                    None => cli::usage(),
+                    None => {
+                        eprintln!("unknown command '{lens}'");
+                        cli::usage();
+                    }
                 },
-                [] => cli::usage(),
+                [] => cli::help(),
             }
         }
     }

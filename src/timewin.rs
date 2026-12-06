@@ -9,24 +9,56 @@ pub enum Window {
     On { y: i32, m: u32, d: u32 },
 }
 
-/// Parse a single window token pair. `on` requires `date` as `YYYY-MM-DD`.
+const DATE_HINT: &str = "dd/mm/yyyy, dd/mm/yy, or YYYY-MM-DD";
+
+/// Parse a single window token pair. `on` accepts `dd/mm/yyyy`, `dd/mm/yy`, or `YYYY-MM-DD`.
 pub fn parse_one(token: &str, date: Option<&str>) -> Result<Window, String> {
     match token {
         "today" => Ok(Window::Today),
         "yesterday" => Ok(Window::Yesterday),
         "since" => Ok(Window::Since),
         "on" => {
-            let date = date.ok_or_else(|| "usage: on YYYY-MM-DD".to_string())?;
-            let nd = NaiveDate::parse_from_str(date, "%Y-%m-%d")
-                .map_err(|_| format!("invalid date '{date}', want YYYY-MM-DD"))?;
+            let date = date.ok_or_else(|| format!("usage: on {DATE_HINT}"))?;
+            let nd = parse_on_date(date)?;
             Ok(Window::On {
                 y: nd.year(),
                 m: nd.month(),
                 d: nd.day(),
             })
         }
-        other => Err(format!("unknown window '{other}' (today|yesterday|since|on YYYY-MM-DD)")),
+        other => Err(format!("unknown window '{other}' (today|yesterday|since|on {DATE_HINT})")),
     }
+}
+
+/// Day-first (`6/12/2026`, `06/12/26`) or ISO (`2026-12-06`). Dashes work the same as slashes.
+fn parse_on_date(date: &str) -> Result<NaiveDate, String> {
+    if let Ok(nd) = NaiveDate::parse_from_str(date, "%Y-%m-%d") {
+        return Ok(nd);
+    }
+    let parts: Vec<&str> = date.split(['/', '-']).collect();
+    if parts.len() == 3 && parts[0].len() <= 2 {
+        let d: u32 = parts[0].parse().map_err(|_| date_err(date))?;
+        let m: u32 = parts[1].parse().map_err(|_| date_err(date))?;
+        let y = expand_year(parts[2]).map_err(|_| date_err(date))?;
+        return NaiveDate::from_ymd_opt(y, m, d).ok_or_else(|| date_err(date));
+    }
+    Err(date_err(date))
+}
+
+/// Two-digit years: 00–68 → 2000–2068, 69–99 → 1969–1999.
+fn expand_year(raw: &str) -> Result<i32, ()> {
+    match raw.len() {
+        4 => raw.parse().map_err(|_| ()),
+        2 => {
+            let yy: i32 = raw.parse().map_err(|_| ())?;
+            Ok(if yy <= 68 { 2000 + yy } else { 1900 + yy })
+        }
+        _ => Err(()),
+    }
+}
+
+fn date_err(date: &str) -> String {
+    format!("invalid date '{date}', want {DATE_HINT}")
 }
 
 /// Parse leading window from argv-like slice. Empty → Today.
